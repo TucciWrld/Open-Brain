@@ -142,7 +142,7 @@ It builds on [OpenPhoneUse](https://github.com/joungminsung/OpenPhoneUse) (MIT):
 
 ## Build
 
-Needs JDK 17, the Android SDK (platform 37, NDK 27) and Rust's Android targets.
+Needs JDK 17, the Android SDK (platform 36, NDK 27) and Rust's Android targets.
 
 ```
 cd frontend && npm run build:tauri
