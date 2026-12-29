@@ -14,9 +14,34 @@ val tauriProperties = Properties().apply {
     }
 }
 
+val releaseKeystorePath = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
+val releaseKeystorePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull
+val releaseSigningValues = listOf(
+    releaseKeystorePath,
+    releaseKeystorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+)
+require(releaseSigningValues.all { it.isNullOrBlank() } || releaseSigningValues.all { !it.isNullOrBlank() }) {
+    "Set all four Android signing environment variables or leave all of them unset."
+}
+val releaseSigningConfigured = releaseSigningValues.all { !it.isNullOrBlank() }
+
 android {
     compileSdk = 37
     namespace = "com.ultron.phone"
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            create("brianRelease") {
+                storeFile = file(requireNotNull(releaseKeystorePath))
+                storePassword = requireNotNull(releaseKeystorePassword)
+                keyAlias = requireNotNull(releaseKeyAlias)
+                keyPassword = requireNotNull(releaseKeyPassword)
+            }
+        }
+    }
     defaultConfig {
         // Brian's app ID keeps it separate from the upstream Open Ultron install.
         manifestPlaceholders["usesCleartextTraffic"] = "false"
@@ -40,6 +65,9 @@ android {
             }
         }
         getByName("release") {
+            if (releaseSigningConfigured) {
+                signingConfig = signingConfigs.getByName("brianRelease")
+            }
             optimization {
                enable = true
             }
