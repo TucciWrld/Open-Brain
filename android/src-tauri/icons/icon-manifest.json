@@ -1,0 +1,8 @@
+{
+  "default": "brain.svg",
+  "bg_color": "#071421",
+  "android_bg": "brain.svg",
+  "android_fg": "brain-foreground.svg",
+  "android_fg_scale": 82,
+  "android_monochrome": "brain-monochrome.svg"
+}
