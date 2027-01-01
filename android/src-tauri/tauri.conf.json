@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Brian",
-  "version": "1.0.11",
-  "identifier": "com.tuccicybernation.brian",
+  "version": "1.0.12",
+  "identifier": "com.ultron.phone",
   "build": {
     "frontendDist": "../../frontend/dist",
     "devUrl": "http://localhost:5174"
