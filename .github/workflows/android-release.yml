@@ -1,4 +1,4 @@
-name: Brian Android release
+name: Brain Android release
 
 on:
   push:
@@ -78,13 +78,13 @@ jobs:
             echo "::error::Set the ANDROID_KEYSTORE_BASE64 repository secret."
             exit 1
           fi
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/brian-release.jks"
-          test -s "$RUNNER_TEMP/brian-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/brain-release.jks"
+          test -s "$RUNNER_TEMP/brain-release.jks"
 
-      - name: Build signed Brian APK
+      - name: Build signed Brain APK
         working-directory: android
         env:
-          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/brian-release.jks
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/brain-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -108,12 +108,12 @@ jobs:
             exit 1
           fi
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$APK_PATH"
-          APK_NAME="Brian-${VERSION}-arm64.apk"
+          APK_NAME="Brain-${VERSION}-arm64.apk"
           cp "$APK_PATH" "$RUNNER_TEMP/$APK_NAME"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$RUNNER_TEMP/$APK_NAME" --clobber
           else
             gh release create "$TAG" "$RUNNER_TEMP/$APK_NAME" \
-              --title "Brian $VERSION" \
+              --title "Brain $VERSION" \
               --generate-notes
           fi

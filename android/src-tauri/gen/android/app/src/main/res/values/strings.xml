@@ -1,7 +1,7 @@
 <resources>
-    <!-- Brian identity and Pilot labels for the Tucci Cyber Nation Android derivative. -->
-    <string name="app_name">"Brian"</string>
-    <string name="main_activity_title">"Brian"</string>
-    <string name="pilot_name">Brian Pilot</string>
-    <string name="pilot_about">Lets Brian read the screen, tap and type for you, only while it does something you asked for in Brian. The words on the screen then go to the AI you chose. It asks before sending, buying or deleting, never types passwords, and stays out of banking apps. Stop it with the STOP button.</string>
+    <!-- Brain identity and Pilot labels for Tucci Cyber Nation. -->
+    <string name="app_name">"Brain"</string>
+    <string name="main_activity_title">"Brain"</string>
+    <string name="pilot_name">Brain Pilot</string>
+    <string name="pilot_about">Lets Brain read the screen, tap and type for you, only while it does something you asked for in Brain. The words on the screen then go to the AI you chose. It asks before sending, buying or deleting, never types passwords, and stays out of banking apps. Stop it with the STOP button.</string>
 </resources>

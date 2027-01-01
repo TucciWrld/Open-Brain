@@ -47,8 +47,8 @@ export function WebLinkSettings({ link, linked, onChange, onSave, onForget }: {
         {linked
           ? 'Linked. Same brain, tools and chat as your PC.'
           : tried && link.key
-            ? 'Not linked yet. Check that Tailscale is on, Ultron runs on your PC, and the key is the one it shows now.'
-            : 'On your PC, open Ultron, then Settings, Phone, Pair my phone. Paste the pairing key it shows.'}
+            ? `Not linked yet. Check that Tailscale is on, ${assistantName()} runs on your PC, and the key is the one it shows now.`
+            : `On your PC, open ${assistantName()}, then Settings, Phone, Pair my phone. Paste the pairing key it shows.`}
       </p>
       <label>
         Pairing key (from the PC)
@@ -104,7 +104,7 @@ export function PhoneLinkSettings(p: {
               ? `Linked to ${link.address.replace('https://', '')}. Same brain, tools and chat as your PC.`
               : paired
                 ? `Your PC isn’t answering, so ${name} runs on this phone until it does.`
-                : 'On your PC, open Ultron, then Settings, Phone, Pair my phone. Scan the code it shows.'}
+                : `On your PC, open ${name}, then Settings, Phone, Pair my phone. Scan the code it shows.`}
           </p>
           <button className="jv-reset jv-go" onClick={p.onScan}>
             <ScanLine size={18} aria-hidden /> {paired ? 'Scan a new code' : 'Scan the QR code'}
@@ -188,7 +188,7 @@ export function PhoneScan({ onLink, onExit }: { onLink: (l: { address: string; k
           if (text) {
             const l = readLinkCode(text);
             if (l) return setFound(l);
-            setNote('That isn’t an Ultron code. On your PC: Settings, Phone, Pair my phone.');
+            setNote(`That isn’t a ${assistantName()} code. On your PC: Settings, Phone, Pair my phone.`);
           }
           await new Promise((r) => setTimeout(r, 250));
         }
@@ -214,7 +214,7 @@ export function PhoneScan({ onLink, onExit }: { onLink: (l: { address: string; k
         <section className="pl-ask" role="alertdialog" aria-label="Link this phone?">
           <h3>Link to this PC?</h3>
           <p>{found.address.replace('https://', '')}</p>
-          <p>Ultron will use this PC’s brain and tools, share its chat, and copy its AI keys to this phone. Say yes only if it’s yours.</p>
+          <p>{assistantName()} will use this PC’s brain and tools, share its chat, and copy its AI keys to this phone. Say yes only if it’s yours.</p>
           <button className="jv-reset jv-go" onClick={() => onLink(found)}>Yes, link it</button>
           <button className="jv-reset" onClick={onExit}>No</button>
         </section>

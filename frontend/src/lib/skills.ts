@@ -21,7 +21,7 @@ const SECRET = /\b(passwords?|passcode|pin|otp|cvv|card number)\b|पासव�
 
 /** "Remember that …", "what do you remember", "forget …": done here, no AI. Null when it is something else. */
 export function memoryCommand(said: string): string | null {
-  const text = said.trim().replace(/^(?:(?:hey|ok|okay)\s+)?(?:ultron[\s,.!]+)?(?:please\s+)?/i, '').replace(/[\s.!?]+$/, '');
+  const text = said.trim().replace(/^(?:(?:hey|ok|okay)\s+)?(?:(?:ultron|brain|brian)[\s,.!]+)?(?:please\s+)?/i, '').replace(/[\s.!?]+$/, '');
   const items = load();
   let m = text.match(/^remember (?:that |this:? )?(.{3,200})$/i);
   if (m && !/^(?:me|when|how|the time|what|who|where|it|this|that)\b/i.test(m[1])) {
@@ -56,7 +56,7 @@ export function memoryCommand(said: string): string | null {
 export const HANDS_NOTE =
   ' You cannot open apps, tap, type, take pictures, play, send or change anything on the phone from this chat. ' +
   'Never say you did. If the user asks for that, say in one sentence that you can\'t do it from here, and that Pilot can: tap the crosshair next to the text box. ' +
-  'One thing you can do: change your own look, a red orb or a humanoid. If the user asks you to switch to one of them, even misheard ("OB mode"), ' +
+  'One thing you can do: change your own look, a blue orb or a humanoid. If the user asks you to switch to one of them, even misheard ("OB mode"), ' +
   'answer only [look:orb] or [look:humanoid]. Never write that otherwise.';
 export const HANDS_SAID = 'I can’t do that from this chat, but Pilot can: tap the crosshair next to the text box.';
 /** A small AI sometimes reads HANDS_NOTE out instead of following it (issue #306). HANDS_SAID
@@ -81,7 +81,7 @@ const HOURS = [
 
 /** What has to be looked up for this question, or null when the AI can answer from what it knows. */
 export function wants(said: string): Want | null {
-  const text = said.trim().replace(/^(?:(?:hey|ok|okay)\s+)?(?:ultron[\s,.!]+)?(?:(?:please|can you|could you)\s+)*/i, '').replace(/[\s.!?]+$/, '');
+  const text = said.trim().replace(/^(?:(?:hey|ok|okay)\s+)?(?:(?:ultron|brain|brian)[\s,.!]+)?(?:(?:please|can you|could you)\s+)*/i, '').replace(/[\s.!?]+$/, '');
   if (/\b(?:weather|forecast|temperature outside)\b|\b(?:will it|is it going to|is it) rain(?:ing)?\b|मौसम/iu.test(text)) {
     const place = text.match(/\b(?:in|for|at) (?!(?:the )?(?:morning|evening|afternoon|weekend|next|today|tomorrow|tonight)\b)([\p{L}\p{M} .'-]{2,50}?)(?= (?:today|tomorrow|tonight|now|right now|this|next|on)\b|$)/iu);
     return { kind: 'weather', query: place ? place[1].trim() : '' };

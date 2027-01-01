@@ -4,10 +4,10 @@ import { assistantName, cameraCommand, askedLook, isBlack, lookCommand, shownLoo
 describe('assistantName', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('uses Brian only in the native Android app', () => {
+  it('uses Brain only in the native Android app', () => {
     vi.stubGlobal('window', { __TAURI_INTERNALS__: {} });
     vi.stubGlobal('navigator', { userAgent: 'Android' });
-    expect(assistantName()).toBe('Brian');
+    expect(assistantName()).toBe('Brain');
   });
 
   it('keeps the upstream identity outside native Android', () => {
@@ -20,6 +20,7 @@ describe('assistantName', () => {
 describe('cameraCommand', () => {
   it.each([
     ['Ultron, open the front camera.', 'front'],
+    ['Brain, open the front camera.', 'front'],
     ['switch to the rear camera', 'back'],
     ['use both cameras', 'both'],
     ['vision mode', 'on'],
@@ -50,6 +51,7 @@ describe('lookCommand', () => {
   it.each([
     ['Switch to humanoid.', 'humanoid'],
     ['Ultron, can you switch to your humanoid form?', 'humanoid'],
+    ['Brain, switch to humanoid mode.', 'humanoid'],
     ['change to human version please', 'humanoid'],
     ['go back to humanoid', 'humanoid'],
     ['turn on the hologram', 'humanoid'],

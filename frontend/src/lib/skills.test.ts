@@ -22,8 +22,9 @@ const go = () => new AbortController().signal;
 it('remembers, lists and forgets what you ask', () => {
   expect(memoryCommand('what do you remember about me?')).toMatch(/haven’t asked/);
   expect(memoryCommand('Ultron, remember that my sister is called Asha.')).toBe('I’ll remember: my sister is called Asha.');
+  expect(memoryCommand('Brain, remember that my favorite color is blue.')).toBe('I’ll remember: my favorite color is blue.');
   memoryCommand('remember I park on level 3');
-  expect(memoryNote()).toContain('my sister is called Asha; I park on level 3');
+  expect(memoryNote()).toContain('my sister is called Asha; my favorite color is blue; I park on level 3');
   expect(memoryCommand('forget where I park')).toBe('Forgotten: I park on level 3.');
   memoryCommand('remember I park on level 3');
   expect(memoryCommand('forget about my sister')).toBe('Forgotten: my sister is called Asha.');
@@ -50,6 +51,7 @@ it.each([
   ['what is the weather in New Delhi tomorrow?', { kind: 'weather', query: 'New Delhi' }],
   ['will it rain today', { kind: 'weather', query: '' }],
   ['weather', { kind: 'weather', query: '' }],
+  ['Hey Brain, weather in Pune', { kind: 'weather', query: 'Pune' }],
   ["what's in the news today?", { kind: 'news', query: '' }],
   ['news about cricket', { kind: 'news', query: 'cricket' }],
   ['search the web for the height of Mount Kenya', { kind: 'web', query: 'the height of Mount Kenya' }],

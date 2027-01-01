@@ -22,7 +22,8 @@
       var root = document.getElementById('root');
       if ((root.childNodes.length && CSS.supports('inset', '0')) || !/Android/.test(navigator.userAgent)) return;
       root.style.cssText = 'padding:80px 24px;font:18px/1.5 sans-serif;color:#000;background:#fff';
-      root.textContent = 'Ultron can\'t start here yet. Update "Android System WebView" and Chrome in the Play Store, then open Ultron again.';
+      var name = window.__TAURI_INTERNALS__ ? 'Brain' : 'Ultron';
+      root.textContent = name + ' can\'t start here yet. Update "Android System WebView" and Chrome in the Play Store, then open ' + name + ' again.';
     }, 10000);
   </script>
   <script type="module" src="/src/main.tsx"></script>

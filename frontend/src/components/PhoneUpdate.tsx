@@ -6,7 +6,7 @@ import { checkIsDue, download, findUpdate, install, lastFound, later, mayAsk, ph
 
 type Step = 'none' | 'checking' | 'newest' | 'found' | 'loading' | 'ready' | 'failed';
 
-/** Looks for a new version when Ultron opens or comes back to the front, and when you ask in Settings. */
+/** Looks for a new version when Brain opens or comes back to the front, and when you ask in Settings. */
 export function useUpdate(free: boolean) {
   const [mine, setMine] = useState('');
   const [update, setUpdate] = useState<Update | null>(null);
@@ -27,7 +27,7 @@ export function useUpdate(free: boolean) {
       const u = byHand || checkIsDue() ? await findUpdate(phone) : lastFound(phone);
       setUpdate(u);
       const now = u ? (phone.ready.split('-')[0] === u.version ? 'ready' : 'found') : byHand ? 'newest' : 'none';
-      setStep((was) => (was === 'failed' && now === 'found' && !byHand ? was : now)); // back in Ultron: still say what went wrong
+      setStep((was) => (was === 'failed' && now === 'found' && !byHand ? was : now)); // back in Brain: still say what went wrong
       if (u) byHand ? setOpen(true) : setAsking(mayAsk(u.version));
     } catch {
       // by itself: silent, it tries again next time
@@ -78,7 +78,7 @@ export function useUpdate(free: boolean) {
 }
 export type UpdateState = ReturnType<typeof useUpdate>;
 
-/** The pop-up: Ultron's own ring fills up as the new version comes in. */
+/** The pop-up: Brain's own ring fills up as the new version comes in. */
 export function UpdateSheet({ s }: { s: UpdateState }) {
   if (!s.open || !s.update) return null;
   const name = assistantName();
@@ -140,7 +140,7 @@ export function UpdateRow({ s }: { s: UpdateState }) {
 const CSS = `
 .up-over{position:fixed!important;z-index:12} /* over Settings too */
 .up{position:relative;align-items:center;text-align:center;padding-top:28px;padding-bottom:0}
-.up-do{position:sticky;bottom:0;z-index:1;flex:none;align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 0 max(env(safe-area-inset-bottom),16px);background:#170808}
+.up-do{position:sticky;bottom:0;z-index:1;flex:none;align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 0 max(env(safe-area-inset-bottom),16px);background:#091a2f}
 .up-x{position:absolute!important;top:14px;right:12px}
 .up-ring{position:relative;flex:none;display:grid;place-items:center;width:112px;height:112px;margin-bottom:4px;color:var(--text)}
 .up-ring svg:first-child{position:absolute;inset:0;transform:rotate(-90deg);fill:none;stroke:color-mix(in srgb,var(--acc) 38%,#170808);stroke-width:5;stroke-dasharray:1.6 4.05}

@@ -11,6 +11,7 @@ import { isBargeIn, isPastEcho, shouldBargeIn, STOP_WORDS } from '../lib/echo';
 import { afterReply, backoff, BANNER, isDown, type Refusal } from '../lib/refusal';
 import { checkNoAudio, checkOwnerPcm, ignoredNote, isIgnoredNote, type Verdict } from '../lib/voiceCheck';
 import { SupportBill } from '../components/SupportBill';
+import { takeLaunchAction } from '../lib/device';
 import { billDue, billShown, loadBill, type Bill } from '../lib/supportStats';
 import { finishedPauseMs, firstClause, oneAtATime, onlyEnglish, ringSlice, soundsFinished, sttLanguage, toWav16k, type Ring } from '../lib/utterance';
 import { shouldAutoStartMic, transcriptStandbyHint } from '../lib/handsFree';
@@ -54,10 +55,9 @@ type Look = 'orb' | 'humanoid';
 type Line = { role: 'user' | 'ultron' | 'system'; text: string; meta?: string };
 
 const ACCENTS = {
-  ultron: { label: 'Ultron red', c: '#ff2a1f' },
+  brainBlue: { label: 'Brain blue', c: '#2f9bff' },
   neon: { label: 'Neon blue', c: '#2f9bff' },
   arc: { label: 'Arc cyan', c: '#3ee6ff' },
-  crimson: { label: 'Crimson', c: '#ff4d5e' },
   gold: { label: 'Gold', c: '#ffc247' },
   emerald: { label: 'Emerald', c: '#3dffa8' },
   violet: { label: 'Violet', c: '#b388ff' },
@@ -100,7 +100,7 @@ export type Settings = {
 };
 
 const DEFAULTS: Settings = {
-  accent: 'ultron',
+  accent: 'brainBlue',
   ears: 'browser',
   lang: 'en-IN',
   engine: 'ultron',
@@ -128,7 +128,7 @@ const PRE_ROLL_S = 0.5; // audio kept from before the voice was noticed
 const RING_S = MAX_UTTERANCE_MS / 1000 + 2;
 const HISTORY_LIMIT = 12;
 const FRESH_KEY = 'ultron.freshFrom'; // history before this (unix s) isn't sent to the model
-const NEW_CHAT = /^\W*(ultron|brian)?\W*(start (a )?)?(new|fresh) (conversation|chat)\W*$|^\W*(ultron|brian)?\W*forget (this|our) (conversation|chat)\W*$/i;
+const NEW_CHAT = /^\W*(ultron|brain|brian)?\W*(start (a )?)?(new|fresh) (conversation|chat)\W*$|^\W*(ultron|brain|brian)?\W*forget (this|our) (conversation|chat)\W*$/i;
 const FOLLOW_UP_MS = 30000; // wake word needed again after 30 s of quiet
 // Saying just one of these while Ultron talks stops it, with no reply.
 const LEARN_VOICE = /\b(learn|train on|record|set up|remember) my voice\b/i;
@@ -157,7 +157,8 @@ function loadSettings(): Settings {
   try {
     const saved = JSON.parse(localStorage.getItem('ultron.settings') || '{}');
     // Ultron -> Ultron: move old saved settings onto Ultron's voice and colour once.
-    if (saved.ultron !== 2) Object.assign(saved, { ultron: 2, engine: 'ultron', accent: 'ultron' });
+    if (saved.ultron !== 2) Object.assign(saved, { ultron: 2, engine: 'ultron', accent: 'brainBlue' });
+    if (saved.accent === 'ultron') saved.accent = 'brainBlue';
     // An older build saved the humanoid as an orb style; it is a separate look now.
     if (saved.orb !== 'neural' && saved.orb !== 'classic') delete saved.orb;
     // Phone, once: everyone starts with the neural orb, then chooses their own default in Settings.
@@ -1034,6 +1035,21 @@ export function UltronPage() {
     sourceRef.current = null;
   }, []);
 
+  const lessonCache = useRef<Awaited<ReturnType<typeof lessons>> | null>(null);
+  const lessonRequest = useRef<Promise<Awaited<ReturnType<typeof lessons>>> | null>(null);
+  const loadLessons = useCallback(() => {
+    if (lessonCache.current) return Promise.resolve(lessonCache.current);
+    if (!lessonRequest.current) {
+      lessonRequest.current = lessons()
+        .then((items) => (lessonCache.current = items))
+        .finally(() => (lessonRequest.current = null));
+    }
+    return lessonRequest.current;
+  }, []);
+  useEffect(() => {
+    if (onNativePhone()) void loadLessons();
+  }, [loadLessons]);
+
   // ------------------------------------------------------------- conversation
   const respond = useCallback(
     async (text: string, spoken = false) => {
@@ -1063,7 +1079,7 @@ export function UltronPage() {
         return go('idle');
       }
       // A task you taught comes first: its name may read like a command ("open YouTube and…").
-      const known = onNativePhone() ? await lessons() : [];
+      const known = onNativePhone() ? await loadLessons() : [];
       const task = onNativePhone() ? parseTask(text, known.map((l) => l.name)) : null;
       if (task && (task.do === 'learn' || task.do === 'replay')) {
         const state = await pilotState();
@@ -1075,10 +1091,15 @@ export function UltronPage() {
       }
       const newLook = onNativePhone() && !task ? lookCommand(text) : null;
       if (newLook) setLook(newLook);
-      const routine = onNativePhone() && !task && !newLook ? await routineCommand(text, () => runId === runIdRef.current) : null;
-      const command = onNativePhone() && !task && !newLook && !routine ? parseCommand(text, isSynced()) : null;
+      const command = onNativePhone() && !task && !newLook ? parseCommand(text, isSynced()) : null;
+      const routine = onNativePhone() && !task && !newLook && !command ? await routineCommand(text, () => runId === runIdRef.current) : null;
+      const taskResult = task && (await runTask(task, known, abort.signal));
+      if (task?.do === 'learn' || task?.do === 'unlearn') {
+        lessonCache.current = null;
+        void loadLessons();
+      }
       const did =
-        (task && (await runTask(task, known, abort.signal))) ||
+        taskResult ||
         (newLook && LOOK_SAID[newLook]) ||
         routine ||
         (onNativePhone() && !isSynced() && memoryCommand(text)) ||
@@ -1372,7 +1393,7 @@ export function UltronPage() {
       abortRef.current = null;
       resume();
     },
-    [go, orbBeat, playBrowser, playKokoro, relink, resume, say],
+    [go, loadLessons, orbBeat, playBrowser, playKokoro, relink, resume, say],
   );
 
   /** Speak a server event (fired reminder, morning brief) without asking the model. */
@@ -1594,6 +1615,22 @@ export function UltronPage() {
     if (onWebPhone()) wakeSound(); // a typed question may be the first tap: its answer needs sound too
     void respond(t);
   };
+  const launchActionHandled = useRef(false);
+  useEffect(() => {
+    if (!onNativePhone() || launchActionHandled.current) return;
+    launchActionHandled.current = true;
+    void takeLaunchAction()
+      .then(({ action, phrase }) => {
+        if (action === 'pilot') tapPilot();
+        else if (action === 'wake') {
+          if (phrase.trim()) ask(phrase.trim());
+          else onCore();
+        }
+      })
+      .catch((error: unknown) => {
+        setLog((log) => [...log, { role: 'system', text: `Could not read the Android launch action: ${errorText(error)}` }]);
+      });
+  }, [ask, onCore, tapPilot]);
   const sendTyped = (e: React.FormEvent) => {
     e.preventDefault();
     const t = draft.trim();
@@ -2342,17 +2379,18 @@ export function UltronPage() {
 
       {tour !== null && <UltronTour key={tour} start={tour} onClose={closeTour} />}
       {pilotCard && (
-        <SupportBill
-          bill={{ rows: [], total: 0 }}
-          title="Pilot is a premium feature. You get it free."
-          onClose={() => setPilotCard(null)}
-          foot={<PilotButton state={pilotCard} onStart={() => (setPilotCard(null), setFlying(true))} />}
-        >
-          <a className="jv-reset" href={`https://${REPO}`} target="_blank" rel="noopener noreferrer">
-            ⭐ Star on GitHub
-          </a>
-          <PilotAbout state={pilotCard} onRun={(task) => (setPilotCard(null), ask(task))} />
-        </SupportBill>
+        <div className="ph-scrim" onClick={() => setPilotCard(null)}>
+          <section className="ph-sheet" role="dialog" aria-modal="true" aria-label="Pilot mode" onClick={(e) => e.stopPropagation()}>
+            <header>
+              <h2>Pilot mode</h2>
+              <button className="ph-ico" onClick={() => setPilotCard(null)} aria-label="Close"><X size={22} /></button>
+            </header>
+            <div className="ph-body">
+              <PilotAbout state={pilotCard} onRun={(task) => (setPilotCard(null), ask(task))} />
+            </div>
+            <PilotButton state={pilotCard} onStart={() => (setPilotCard(null), setFlying(true))} />
+          </section>
+        </div>
       )}
       {support && tour === null && (
         <SupportBill bill={support} onClose={closeSupport}>
@@ -2395,9 +2433,6 @@ export function UltronPage() {
           onForget={() => (forgetPcKeys(), savePhoneLink({ ...phoneLink, address: '', key: '', standalone: !onWebPhone(), paid: '' }))}
           adhd={adhd}
           onAdhd={toggleAdhd}
-          supporter={supporter}
-          onKey={addKey}
-          onSupport={() => (setShowSettings(false), openSupport())}
           updates={updates}
         />
       )}

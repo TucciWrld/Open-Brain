@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowLeft, AudioLines, ChevronRight, CircleHelp, ExternalLink, Heart, KeyRound, MessageSquareText, Monitor, Palette, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, AudioLines, ChevronRight, CircleHelp, ExternalLink, KeyRound, MessageSquareText, Monitor, Palette, Smartphone, type LucideIcon } from 'lucide-react';
 import { cloudNames, errorText, openKeyPage } from '../lib/brain';
 import { assistantName, onWebPhone, type PhoneLink } from '../lib/phone';
 import { NOTES, type Notes } from '../lib/releaseNotes';
-import type { License } from '../lib/license';
 import type { Settings } from '../pages/UltronPage';
+import { PhoneDeviceSettings } from './PhoneDeviceSettings';
 import { OtherAi, PhoneLinkSettings, WebLinkSettings } from './PhoneLink';
 import { GemmaStep, KeyStep, SETUP_CSS, useGemma } from './PhoneSetup';
 import { UpdateRow, type UpdateState } from './PhoneUpdate';
@@ -13,8 +13,8 @@ import { UpdateRow, type UpdateState } from './PhoneUpdate';
  * Settings on the phone, laid out like Android's own: a short menu with the current value under
  * each name, every topic on its own page, and "About and help" last. The PC keeps its drawer.
  */
-export type SettingsPage = 'menu' | 'ai' | 'gemma' | 'other' | 'pc' | 'voice' | 'talk' | 'look' | 'support' | 'about' | 'help' | 'notes';
-const PARENT: Partial<Record<SettingsPage, SettingsPage>> = { gemma: 'ai', other: 'ai', help: 'about', notes: 'about' };
+export type SettingsPage = 'menu' | 'ai' | 'gemma' | 'other' | 'pc' | 'voice' | 'talk' | 'look' | 'device' | 'about' | 'help' | 'notes';
+const PARENT: Partial<Record<SettingsPage, SettingsPage>> = { gemma: 'ai', other: 'ai', device: 'menu', help: 'about', notes: 'about' };
 /** Where "back" goes; null closes Settings. */
 export const pageBefore = (page: SettingsPage): SettingsPage | null => (page === 'menu' ? null : PARENT[page] ?? 'menu');
 
@@ -27,7 +27,7 @@ const TITLES: Record<SettingsPage, string> = {
   voice: 'Voice and language',
   talk: 'Conversation',
   look: 'Look and theme',
-  support: 'Support assistant',
+  device: 'Background & bubble',
   about: 'About and help',
   help: 'What you can say',
   notes: 'What’s new',
@@ -43,7 +43,7 @@ const LANGS: Record<Settings['lang'], string> = {
 };
 type LookId = Settings['orb'] | 'humanoid';
 const LOOKS: [LookId, string, string][] = [
-  ['neural', 'Neural orb', 'The red orb that reacts to everything. The assistant’s own'],
+  ['neural', 'Neural orb', 'A reactive orb, Brain’s own'],
   ['classic', 'Web orb', 'A glowing web. Lighter, for older phones'],
   ['humanoid', 'Humanoid', 'The hologram, full screen'],
 ];
@@ -78,9 +78,6 @@ type Props = {
   onForget: () => void;
   adhd: boolean | null; // null: kept on the PC, which isn't there
   onAdhd: (on: boolean) => void;
-  supporter: License | null;
-  onKey: (key: string) => Promise<boolean>;
-  onSupport: () => void;
   updates: UpdateState;
 };
 
@@ -107,7 +104,7 @@ export function PhoneSettings(p: Props) {
       <style>{SETUP_CSS + CSS}</style>
       <header className="ps-head">
         <button className="ph-ico" onClick={() => go(pageBefore(page))} aria-label={page === 'menu' ? 'Close settings' : 'Back'}><ArrowLeft size={24} /></button>
-        <h2 id="ps-title" ref={title} tabIndex={-1}>{page === 'support' ? `Support ${name}` : TITLES[page]}</h2>
+        <h2 id="ps-title" ref={title} tabIndex={-1}>{TITLES[page]}</h2>
       </header>
       <div className="ps-page" key={page}>
         {page === 'menu' && (
@@ -122,7 +119,7 @@ export function PhoneSettings(p: Props) {
               <Row icon={Palette} name="Look and theme" now={`${LOOKS.find(([l]) => l === lookOf(s))?.[1]}, ${p.accents[s.accent].label}`} onClick={() => go('look')} />
             </Card>
             <Card>
-              <Row icon={Heart} name={`Support ${name}`} now={p.supporter ? `Thank you, ${p.supporter.who}` : `${name} is free. Help keep it going`} onClick={() => go('support')} />
+              {!web && <Row icon={Smartphone} name="Background & bubble" now="Floating controls, wake phrase and Android access" onClick={() => go('device')} />}
               <Row icon={CircleHelp} name="About and help" now={web ? 'What you can say, privacy, source code' : found ? `Version ${found} is ready for you` : `Version ${version}`} dot={!!found} onClick={() => go('about')} />
             </Card>
           </>
@@ -200,7 +197,7 @@ export function PhoneSettings(p: Props) {
               <input type="range" min="0.7" max="1.5" step="0.05" value={s.rate} onChange={(e) => update({ rate: Number(e.target.value) })} />
             </label>
             <Card>
-              <Switch name={`Say “${name}” to start`} now="Follow-ups within 30 seconds don’t need it" on={s.wakeWord} onFlip={(on) => update({ wakeWord: on })} />
+              <Switch name="Wake phrase while Brain is open" now="Say “Hey Brain”; follow-ups within 30 seconds don’t need it" on={s.wakeWord} onFlip={(on) => update({ wakeWord: on })} />
             </Card>
           </>
         )}
@@ -211,11 +208,6 @@ export function PhoneSettings(p: Props) {
             <label>
               {name} calls you
               <input value={s.callMe} onChange={(e) => update({ callMe: e.target.value })} placeholder="sir" />
-            </label>
-            <label>
-              Who made it, when someone asks
-              <input value={s.creator} onChange={(e) => update({ creator: e.target.value })} placeholder="Your name" />
-              <small>Stays on this phone.</small>
             </label>
             {p.adhd !== null && (
               <Card>
@@ -250,7 +242,7 @@ export function PhoneSettings(p: Props) {
           </>
         )}
 
-        {page === 'support' && <Support supporter={p.supporter} onKey={p.onKey} onSupport={p.onSupport} />}
+        {page === 'device' && !web && <PhoneDeviceSettings />}
 
         {page === 'about' && (
           <>
@@ -259,10 +251,10 @@ export function PhoneSettings(p: Props) {
               {!web && <Row name="What’s new" now="What changed in each version" onClick={() => go('notes')} />}
               <Row name="What you can say" now={`Examples for everything ${name} does`} onClick={() => go('help')} />
             </Card>
-            {!web && <p className="jv-hint">Brian is created by Tucci Cyber Nation and based on Open Ultron. Keys are encrypted on this phone. Prompts go to a cloud AI only when you choose one; linking sends requests to your PC.</p>}
-            <Links from={[['problem', 'Report a problem', 'Opens GitHub. Never post your AI keys'], ['privacy', 'Privacy', 'What leaves your phone, and where it goes'], ['star', 'Source code', 'Open source, adapted from Open Ultron']]} />
+            {!web && <p className="jv-hint">Brain is created by Tucci Cyber Nation. AI keys are encrypted on this phone. Prompts go to a cloud AI only when you choose one; linking sends requests to your PC.</p>}
+            <Links from={[['problem', 'Report a problem', 'Opens GitHub. Never post your AI keys'], ['privacy', 'Privacy', 'What leaves your phone, and where it goes'], ['star', 'Brain source code', 'Open source project by Tucci Cyber Nation']]} />
             <h3>Credits</h3>
-            <Links from={[['instagram', 'Original Open Ultron creator', 'Nitish · @mrashwathama'], ...(web ? [] : [['credits', 'Open projects', 'What Pilot builds on'] as ['credits', string, string]])]} />
+            {!web && <Links from={[['credits', 'Open-source notices', 'Third-party licenses and project credits']]} />}
             <Reset onReset={p.onReset} />
           </>
         )}
@@ -371,40 +363,14 @@ function Reset({ onReset }: { onReset: () => void }) {
   );
 }
 
-function Support({ supporter, onKey, onSupport }: { supporter: Props['supporter']; onKey: Props['onKey']; onSupport: () => void }) {
-  const name = assistantName();
-  const [key, setKey] = useState('');
-  const [bad, setBad] = useState(false);
-  return (
-    <>
-      <p className="jv-hint">{name} is free and open source. A small tip pays for the time that goes into it.</p>
-      <button className="jv-reset jv-go" onClick={onSupport}>Support {name}</button>
-      {supporter ? (
-        <p className="jv-hint">Thank you, {supporter.who}. New features reach you first{supporter.exp < '2090' ? `, until ${supporter.exp}` : ''}.</p>
-      ) : (
-        <form onSubmit={(e) => (e.preventDefault(), void onKey(key).then((ok) => setBad(!ok)))}>
-          <label>
-            Supporter key
-            <input value={key} onChange={(e) => (setKey(e.target.value), setBad(false))} placeholder="PRO1...." spellCheck={false} autoCapitalize="none" />
-          </label>
-          <button className="jv-reset" disabled={!key.trim()}>Add key</button>
-          <p className="jv-hint" role="status">
-            {bad ? 'That key is not valid, or it has run out.' : 'Supporters get new features about six weeks before everyone else. Everything else stays free.'}
-          </p>
-        </form>
-      )}
-    </>
-  );
-}
-
 const CSS = `
 .jv-phone .jv-drawer.ps{position:fixed;inset:0;z-index:10;display:block;color-scheme:dark;padding-top:0;animation:ps-in .22s cubic-bezier(.2,.8,.2,1)}
-.ps-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;max-width:640px;margin:0 auto;padding:max(env(safe-area-inset-top),36px) 0 14px;background:#0d0404}
+.ps-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;max-width:640px;margin:0 auto;padding:max(env(safe-area-inset-top),36px) 0 14px;background:#071421}
 .ps-head .ph-ico{flex:none;margin-left:-10px}
 .jv-phone .ps-head h2{flex:1;min-width:0;line-height:1.15;outline:none;overflow-wrap:anywhere}
 .ps-page{display:flex;flex-direction:column;gap:22px;max-width:640px;margin:0 auto;padding-top:6px;animation:ps-in .22s cubic-bezier(.2,.8,.2,1)}
 @keyframes ps-in{from{opacity:0;transform:translateX(24px)}}
-.ps-card{overflow:hidden;border:1px solid var(--edge);border-radius:24px;background:#1d0b0b}
+.ps-card{overflow:hidden;border:1px solid var(--edge);border-radius:24px;background:#0c2038}
 .ps-card>*+*{border-top:1px solid var(--edge)}
 .jv-phone .jv-drawer .ps-row{display:flex;flex-direction:row;align-items:center;gap:18px;width:100%;min-height:72px;padding:12px 18px;border-width:0;background:none;color:var(--text);text-align:left;font:400 16px/1.35 "Geist Variable",sans-serif}
 .ps-card>.ps-row+.ps-row{border-top:1px solid var(--edge)!important}

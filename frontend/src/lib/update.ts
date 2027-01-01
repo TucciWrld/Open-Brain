@@ -1,5 +1,5 @@
 /**
- * Brian Android derivative: new versions from the TucciWrld fork's releases.
+ * Brain Android app: new versions from the TucciWrld project's releases.
  * UpdatePlugin.kt downloads the file, checks it, and opens Android's installer.
  */
 import { Channel, invoke } from '@tauri-apps/api/core';
