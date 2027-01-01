@@ -2,13 +2,13 @@
 
 <img src="android/src-tauri/icons/brain.svg" alt="Brian AI brain and circuit launcher icon" width="180">
 
-# Open-Brain: Brian, your personal AI assistant
+# Open Brain — Tucci Cyber Nation's Android-first AI assistant
 
-### Created by Tucci Cyber Nation. Brian runs on Android 8+, online with your AI provider or offline with an on-device model after its initial download.
+### Open Brain is built by Tucci Cyber Nation. Its Android app supports API 24+ (Android 7.0+) and offers configured online providers or optional on-device inference after model download. The existing desktop companion remains supported.
 
 > **Brian for Android:** signed APK releases will be published on [Open-Brain releases](https://github.com/TucciWrld/Open-Brain/releases) after the repository and release signing are set up. Android asks before granting sensitive or special access; Brian only requests permissions used by its features.
 
-### Setup guides: [PC companion](docs/getting-started/voice-assistant.md) · [Brian for Android](docs/getting-started/android.md)
+### Setup guides: [Desktop companion](docs/getting-started/voice-assistant.md) · [Open Brain for Android](docs/getting-started/android.md)
 
 | 💻 **PC companion** | 📱 **Brian on Android** |
 | :---: | :---: |
@@ -107,6 +107,7 @@ You can use either one alone. If you have both, [link them](#pc-and-phone-togeth
 - **Routines.** *"When I say movie time, volume 40, turn off the flashlight and open Netflix."* Then just say *"Movie time."*
 - **Morning brief.** *"Morning brief"* tells you the day, the weather and the news, with no AI key. Put it in a routine and just say *"Good morning."*
 - **Pilot.** It reads the buttons on the screen, then taps, scrolls and types for you. A **STOP** button stays on top. It refuses banking, payment and password apps, and never types into password boxes.
+- **App Manager.** Search Android-visible launchable apps, open them with their system launcher intent, or open their Android app-info settings.
 - **Camera.** Translate a menu, ask what something is, or count calories, with the back camera, the front one, or both at once.
 - **Weather, news and web search**, with no PC needed.
 - **Memory.** *"Remember that I park on level 3."* It stays on the phone. Passwords, codes and card numbers are never kept.

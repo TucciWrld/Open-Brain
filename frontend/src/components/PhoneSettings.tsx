@@ -4,6 +4,7 @@ import { cloudNames, errorText, openKeyPage } from '../lib/brain';
 import { assistantName, onWebPhone, type PhoneLink } from '../lib/phone';
 import { NOTES, type Notes } from '../lib/releaseNotes';
 import type { Settings } from '../pages/UltronPage';
+import { PhoneAppManager } from './PhoneAppManager';
 import { PhoneDeviceSettings } from './PhoneDeviceSettings';
 import { OtherAi, PhoneLinkSettings, WebLinkSettings } from './PhoneLink';
 import { GemmaStep, KeyStep, SETUP_CSS, useGemma } from './PhoneSetup';
@@ -13,8 +14,8 @@ import { UpdateRow, type UpdateState } from './PhoneUpdate';
  * Settings on the phone, laid out like Android's own: a short menu with the current value under
  * each name, every topic on its own page, and "About and help" last. The PC keeps its drawer.
  */
-export type SettingsPage = 'menu' | 'ai' | 'gemma' | 'other' | 'pc' | 'voice' | 'talk' | 'look' | 'device' | 'about' | 'help' | 'notes';
-const PARENT: Partial<Record<SettingsPage, SettingsPage>> = { gemma: 'ai', other: 'ai', device: 'menu', help: 'about', notes: 'about' };
+export type SettingsPage = 'menu' | 'ai' | 'gemma' | 'other' | 'pc' | 'voice' | 'talk' | 'look' | 'device' | 'apps' | 'about' | 'help' | 'notes';
+const PARENT: Partial<Record<SettingsPage, SettingsPage>> = { gemma: 'ai', other: 'ai', device: 'menu', apps: 'menu', help: 'about', notes: 'about' };
 /** Where "back" goes; null closes Settings. */
 export const pageBefore = (page: SettingsPage): SettingsPage | null => (page === 'menu' ? null : PARENT[page] ?? 'menu');
 
@@ -28,6 +29,7 @@ const TITLES: Record<SettingsPage, string> = {
   talk: 'Conversation',
   look: 'Look and theme',
   device: 'Background & bubble',
+  apps: 'App Manager',
   about: 'About and help',
   help: 'What you can say',
   notes: 'What’s new',
@@ -120,6 +122,7 @@ export function PhoneSettings(p: Props) {
             </Card>
             <Card>
               {!web && <Row icon={Smartphone} name="Background & bubble" now="Floating controls, wake phrase and Android access" onClick={() => go('device')} />}
+              {!web && <Row icon={Smartphone} name="App Manager" now="Search, open apps and view Android app settings" onClick={() => go('apps')} />}
               <Row icon={CircleHelp} name="About and help" now={web ? 'What you can say, privacy, source code' : found ? `Version ${found} is ready for you` : `Version ${version}`} dot={!!found} onClick={() => go('about')} />
             </Card>
           </>
@@ -243,6 +246,7 @@ export function PhoneSettings(p: Props) {
         )}
 
         {page === 'device' && !web && <PhoneDeviceSettings />}
+        {page === 'apps' && !web && <PhoneAppManager />}
 
         {page === 'about' && (
           <>
@@ -390,6 +394,16 @@ const CSS = `
 .ps h3 small{margin:0}
 .ps form,.ps-ask{display:flex;flex-direction:column;gap:14px}.ps-ask p{margin:0;font-size:16px;line-height:1.45;color:var(--text)}
 .ps .jv-hint{margin:0}.ps .jv-reset{flex:none}
+.phone-app-search{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border:1px solid var(--edge);border-radius:16px;background:#0c2038;color:var(--muted)}
+.phone-app-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:400 16px/1.4 "Geist Variable",sans-serif}
+.phone-app-list{overflow:hidden;border:1px solid var(--edge);border-radius:20px;background:#0c2038}
+.phone-app-row{display:flex;align-items:center;gap:10px;min-height:68px;padding:10px 12px}
+.phone-app-row+.phone-app-row{border-top:1px solid var(--edge)}
+.phone-app-label{flex:1;min-width:0}
+.phone-app-label strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:500}
+.phone-app-label small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
+.phone-app-settings{display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid var(--edge);border-radius:12px;background:transparent;color:var(--text)}
+.phone-app-settings:disabled,.phone-app-row .jv-reset:disabled{opacity:.5}
 .jv-phone .jv-drawer .pu.ps-pu{position:static;padding:0;overflow:visible;background:none}
 .jv-phone .ps-new{height:auto;max-height:86dvh;padding:28px 0 max(env(safe-area-inset-bottom),20px)}
 .ps-new h2{margin:0;padding:0 24px 8px;font:400 26px/1.2 "Geist Variable",sans-serif;letter-spacing:-.02em}

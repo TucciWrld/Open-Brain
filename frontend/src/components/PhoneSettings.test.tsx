@@ -32,7 +32,7 @@ afterEach(() => vi.unstubAllGlobals());
 it('lists every topic with its value now, About and help last', () => {
   const menu = html('menu');
   const names = [...menu.matchAll(/<b>(.*?)<\/b>/g)].map((m) => m[1]);
-  expect(names).toEqual(['AI and keys', 'Your PC', 'Voice and language', 'Conversation', 'Look and theme', 'Background &amp; bubble', 'About and help']);
+  expect(names).toEqual(['AI and keys', 'Your PC', 'Voice and language', 'Conversation', 'Look and theme', 'Background &amp; bubble', 'App Manager', 'About and help']);
   for (const now of ['Add a free key', 'Female, English (India)', 'Short replies, calls you sir', 'Neural orb, Brain blue', 'Version 1.0.6']) expect(menu).toContain(now);
 });
 
@@ -55,6 +55,7 @@ it('keeps every setting reachable', () => {
     ['talk', ['ADHD mode'], linked],
     ['look', ['Neural orb', 'Web orb', 'Humanoid', 'aria-label="Violet"']],
     ['device', ['Floating Brain bubble', 'Default phone assistant', 'Hey Brain', 'Allow background operation']],
+    ['apps', ['Installed apps', 'Search installed apps']],
     ['about', ['Check for updates', 'What’s new', 'What you can say', 'Report a problem', 'Privacy', 'Brain source code', 'Credits', 'Open-source notices', 'Reset settings']],
     ['notes', NOTES.map((n) => `Version ${n.version}`)],
   ];
@@ -75,6 +76,7 @@ it('goes back one page at a time', () => {
   expect(pageBefore('notes')).toBe('about');
   expect(pageBefore('gemma')).toBe('ai');
   expect(pageBefore('look')).toBe('menu');
+  expect(pageBefore('apps')).toBe('menu');
   expect(pageBefore('menu')).toBeNull();
 });
 

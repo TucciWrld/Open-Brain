@@ -6,6 +6,7 @@ import android.app.PowerManager
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -20,10 +21,17 @@ import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import androidx.core.content.ContextCompat
+import org.json.JSONArray
+import org.json.JSONObject
 
 @InvokeArg
 class EnabledArgs {
     var enabled: Boolean = false
+}
+
+@InvokeArg
+class AppArgs {
+    var packageName: String = ""
 }
 
 @TauriPlugin(
@@ -46,9 +54,64 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
             put("assistantAvailable", roleManager?.isRoleAvailable(RoleManager.ROLE_ASSISTANT) == true)
             put("assistantHeld", roleManager?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true)
             put("wakeAvailable", onDeviceRecognitionAvailable())
-            put("wakeListening", prefs.getBoolean(WAKE_ENABLED, false))
+            put("wakeEnabled", prefs.getBoolean(WAKE_ENABLED, false))
+            put("wakeActive", WakeWordService.isListening)
         }
         invoke.resolve(state)
+    }
+
+    @Command
+    fun apps(invoke: Invoke) {
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val matches = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            activity.packageManager.queryIntentActivities(
+                launcher,
+                PackageManager.ResolveInfoFlags.of(0),
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            activity.packageManager.queryIntentActivities(launcher, 0)
+        }
+        val apps = matches
+            .filter { it.activityInfo.exported && it.activityInfo.enabled }
+            .map { info ->
+                val appInfo = info.activityInfo
+                JSONObject()
+                    .put("label", appInfo.loadLabel(activity.packageManager).toString())
+                    .put("packageName", appInfo.packageName)
+            }
+            .distinctBy { it.getString("packageName") }
+            .sortedBy { it.getString("label").lowercase() }
+        invoke.resolve(JSObject().apply { put("apps", JSONArray(apps)) })
+    }
+
+    @Command
+    fun launchApp(invoke: Invoke) {
+        val packageName = invoke.parseArgs(AppArgs::class.java).packageName.trim()
+        if (packageName.isBlank()) return invoke.reject("Choose an installed app to open.")
+        val launch = activity.packageManager.getLaunchIntentForPackage(packageName)
+            ?: return invoke.reject("That app is unavailable or does not have a launchable screen.")
+        try {
+            activity.startActivity(launch)
+            invoke.resolve()
+        } catch (e: Exception) {
+            invoke.reject("Android could not open that app: ${e.message}")
+        }
+    }
+
+    @Command
+    fun openAppSettings(invoke: Invoke) {
+        val packageName = invoke.parseArgs(AppArgs::class.java).packageName.trim()
+        if (packageName.isBlank()) return invoke.reject("Choose an installed app first.")
+        try {
+            activity.packageManager.getApplicationInfo(packageName, 0)
+            activity.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+            )
+            invoke.resolve()
+        } catch (e: Exception) {
+            invoke.reject("Android could not open that app's settings: ${e.message}")
+        }
     }
 
     @Command

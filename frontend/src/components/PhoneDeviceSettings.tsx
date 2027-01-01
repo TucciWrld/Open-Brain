@@ -8,8 +8,22 @@ const EMPTY: DeviceState = {
   assistantAvailable: false,
   assistantHeld: false,
   wakeAvailable: false,
-  wakeListening: false,
+  wakeEnabled: false,
+  wakeActive: false,
 };
+
+export function wakeStatusDetail(state: DeviceState): string {
+  if (state.wakeEnabled && state.wakeActive) {
+    return 'Microphone is active. Android shows its microphone indicator and ongoing notification.';
+  }
+  if (state.wakeEnabled) {
+    return 'Enabled, but Android is not listening right now. It pauses while Brain is open or when Android suspends the service.';
+  }
+  if (state.wakeAvailable) {
+    return 'Optional on-device speech recognition. Uses the microphone and more battery.';
+  }
+  return 'Requires Android 12+ with an on-device speech recognition service.';
+}
 
 export function PhoneDeviceSettings() {
   const [state, setState] = useState(EMPTY);
@@ -72,16 +86,10 @@ export function PhoneDeviceSettings() {
         />
         <Row
           title="“Hey Brain” while the app is closed"
-          detail={
-            state.wakeListening
-              ? 'Listening on-device. Android shows an ongoing microphone notification.'
-              : state.wakeAvailable
-                ? 'Optional on-device speech recognition. Uses the microphone and more battery.'
-                : 'Requires Android 12+ with an on-device speech recognition service.'
-          }
-          action={() => void run(() => setWakeListening(!state.wakeListening))}
-          actionLabel={state.wakeListening ? 'Turn off' : 'Turn on'}
-          disabled={!state.wakeAvailable && !state.wakeListening}
+          detail={wakeStatusDetail(state)}
+          action={() => void run(() => setWakeListening(!state.wakeEnabled))}
+          actionLabel={state.wakeEnabled ? 'Turn off' : 'Turn on'}
+          disabled={!state.wakeAvailable && !state.wakeEnabled}
         />
       </Card>
       {error && <p className="jv-hint" role="alert">{error}</p>}

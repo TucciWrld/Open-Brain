@@ -111,6 +111,7 @@ class WakeWordService : Service() {
             service.startListening(intent)
         } catch (_: Exception) {
             listening = false
+            isListening = false
             scheduleListen(retryMs)
             retryMs = (retryMs * 2).coerceAtMost(5000)
         }
@@ -119,6 +120,7 @@ class WakeWordService : Service() {
     private val listener = object : RecognitionListener {
         override fun onResults(results: Bundle) {
             listening = false
+            isListening = false
             retryMs = 500L
             val words = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 ?.firstOrNull()
@@ -138,15 +140,16 @@ class WakeWordService : Service() {
 
         override fun onError(error: Int) {
             listening = false
+            isListening = false
             scheduleListen(retryMs)
             retryMs = (retryMs * 2).coerceAtMost(5000)
         }
 
-        override fun onReadyForSpeech(params: Bundle?) {}
+        override fun onReadyForSpeech(params: Bundle?) { isListening = true }
         override fun onBeginningOfSpeech() {}
         override fun onRmsChanged(rmsdB: Float) {}
         override fun onBufferReceived(buffer: ByteArray?) {}
-        override fun onEndOfSpeech() {}
+        override fun onEndOfSpeech() { isListening = false }
         override fun onEvent(eventType: Int, params: Bundle?) {}
     }
 
@@ -205,6 +208,7 @@ class WakeWordService : Service() {
     private fun stopRecognition() {
         handler.removeCallbacks(listenAgain)
         listening = false
+        isListening = false
         runCatching { recognizer?.cancel() }
     }
 
@@ -227,6 +231,8 @@ class WakeWordService : Service() {
         private const val NOTIFICATION_ID = 8202
         private val WAKE = Regex("""(?i)^\s*(?:hey|hay)\s+(?:brain|brian|bryan)\b[\s,.:!?-]*(.*)$""")
         @Volatile var running = false
+            private set
+        @Volatile var isListening = false
             private set
 
         fun pause(context: Context) {

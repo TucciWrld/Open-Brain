@@ -7,10 +7,31 @@ export type DeviceState = {
   assistantAvailable: boolean;
   assistantHeld: boolean;
   wakeAvailable: boolean;
-  wakeListening: boolean;
+  wakeEnabled: boolean;
+  wakeActive: boolean;
+};
+
+export type DeviceApp = {
+  label: string;
+  packageName: string;
+};
+
+export const filterDeviceApps = (apps: DeviceApp[], query: string): DeviceApp[] => {
+  const needle = query.trim().toLowerCase();
+  return needle
+    ? apps.filter((app) => `${app.label} ${app.packageName}`.toLowerCase().includes(needle))
+    : apps;
 };
 
 export const deviceState = (): Promise<DeviceState> => invoke<DeviceState>('plugin:braindevice|state');
+export const listDeviceApps = async (): Promise<DeviceApp[]> => {
+  const result = await invoke<{ apps: DeviceApp[] }>('plugin:braindevice|apps');
+  return result.apps;
+};
+export const launchDeviceApp = (packageName: string): Promise<void> =>
+  invoke('plugin:braindevice|launchApp', { packageName });
+export const openDeviceAppSettings = (packageName: string): Promise<void> =>
+  invoke('plugin:braindevice|openAppSettings', { packageName });
 export const requestOverlay = (): Promise<void> => invoke('plugin:braindevice|requestOverlay');
 export const requestBatteryExemption = (): Promise<void> => invoke('plugin:braindevice|requestBatteryExemption');
 export const requestAssistant = (): Promise<void> => invoke('plugin:braindevice|requestAssistant');
